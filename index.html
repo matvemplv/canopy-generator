@@ -1,0 +1,341 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1E293B">
+<meta name="description" content="НАВЕС·CAD — параметрический 3D-генератор металлических навесов и автонавесов. Живая инженерная спецификация, фермы, поликарбонат и профнастил.">
+<title>НАВЕС·CAD — Параметрический генератор навесов</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23EA580C'/%3E%3Cpath d='M12 42 Q32 18 52 42' stroke='white' stroke-width='5' fill='none'/%3E%3Cpath d='M12 48 Q32 24 52 48' stroke='white' stroke-width='3' fill='none' opacity='.7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<noscript><div class="noscript">Для работы конфигуратора необходим включённый JavaScript и поддержка WebGL.</div></noscript>
+
+<div id="app">
+
+  <!-- ══════════ 3D VIEWPORT ══════════ -->
+  <main id="viewport" aria-label="3D-вид навеса">
+    <div id="canvasHost"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <i class="reg tl" aria-hidden="true"></i><i class="reg tr" aria-hidden="true"></i>
+    <i class="reg bl" aria-hidden="true"></i><i class="reg br" aria-hidden="true"></i>
+
+    <div class="brand chip-in" style="--d:0">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M5 22 Q16 8 27 22" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M5 26 Q16 12 27 26" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/><path d="M8 24v-3M16 20v-6M24 24v-3" stroke="#fff" stroke-width="1.4" opacity=".9"/></svg>
+      </span>
+      <span class="brand-txt">
+        <b>НАВЕС·CAD</b>
+        <small>параметрический конфигуратор · v2.3</small>
+      </span>
+    </div>
+
+    <div class="toolbar chip-in" style="--d:1" role="toolbar" aria-label="Управление камерой">
+      <button class="tb-btn tb-ico" id="btnIso" title="Изометрия" aria-label="Изометрия">
+        <svg viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7l9-5z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>
+      </button>
+      <button class="tb-btn tb-ico" id="btnFront" title="Фасад" aria-label="Вид спереди">
+        <svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="11" rx="1"/><path d="M4 18h16M8 7l4-3 4 3"/></svg>
+      </button>
+      <button class="tb-btn tb-ico" id="btnTop" title="План (сверху)" aria-label="Вид сверху">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 10h16M10 4v16" opacity=".7"/></svg>
+      </button>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <button class="tb-btn" id="btnResetCam" title="Вернуть исходный ракурс">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>
+        <span class="tb-label">Сбросить ракурс</span>
+      </button>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <button class="tb-btn active" id="btnDims" aria-pressed="true" title="Размерные линии">
+        <svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21l-4-4z"/><path d="m7.5 12.5 1.5 1.5M10.5 9.5l1.5 1.5M13.5 6.5 15 8"/></svg>
+        <span class="tb-label">Размеры</span>
+      </button>
+      <button class="tb-btn active" id="btnGrid" aria-pressed="true" title="Сетка основания, 1 м">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+        <span class="tb-label">Сетка</span>
+      </button>
+    </div>
+
+    <div class="hint chip-in" style="--d:2">ЛКМ — орбита · колесо — зум · ПКМ — панорама · сетка 1 м</div>
+    <div class="stats chip-in" style="--d:3" id="statsChip">▲ — · — FPS</div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg class="t-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+      <svg class="t-warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17.5v.5"/></svg>
+      <span id="toastText"></span>
+    </div>
+
+    <div id="loader">
+      <svg class="loader-truss" viewBox="0 0 160 74" fill="none" aria-hidden="true">
+        <path class="lt-a" pathLength="100" d="M10 52 Q80 6 150 52" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
+        <path class="lt-b" pathLength="100" d="M10 62 Q80 16 150 62" stroke="#F97316" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+        <path class="lt-w" d="M10 62 38 33 66 42 94 27 122 45 150 52M38 33v9M66 26v16M94 27v10M122 34v11" stroke="#94A3B8" stroke-width="1.6"/>
+      </svg>
+      <b class="loader-brand">НАВЕС·CAD</b>
+      <p id="loaderMsg">Инициализация 3D-сцены…</p>
+      <small>Three.js r160 · WebGL · ES-модули</small>
+      <button id="loaderRetry" hidden onclick="location.reload()">Повторить загрузку</button>
+    </div>
+  </main>
+
+  <!-- ══════════ CONTROL SIDEBAR ══════════ -->
+  <aside id="sidebar">
+    <header class="side-head">
+      <span class="side-title">Параметры конструкции</span>
+      <code id="articleCode" title="Артикул конфигурации">НВ-А-5.0×5.4-Ф7</code>
+      <button class="icon-btn" id="btnResetParams" title="Сбросить параметры к заводским" aria-label="Сбросить параметры">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.8-6.5L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </header>
+
+    <!-- Live engineering specification -->
+    <section class="spec" aria-label="Спецификация в реальном времени">
+      <div class="spec-head">
+        <span class="spec-title">Спецификация</span>
+        <span class="live"><i></i>LIVE</span>
+      </div>
+      <div class="spec-grid">
+        <div class="cell"><span>Габаритная длина</span><b id="specLen">5.40 м</b></div>
+        <div class="cell"><span>Габаритная ширина</span><b id="specWidth">5.30 м</b></div>
+        <div class="cell"><span>Высота макс.</span><b id="specHeight">3.38 м</b></div>
+        <div class="cell"><span>Площадь кровли</span><b id="specArea">30.3 м²</b></div>
+        <div class="cell"><span>Шаг ферм</span><b id="specSpacing" class="ok">0.90 м</b></div>
+        <div class="cell"><span>Шаг обрешётки</span><b id="specPurlin">0.63 м</b></div>
+        <div class="cell"><span>Опорных столбов</span><b id="specPosts">6 шт</b></div>
+        <div class="cell"><span>Масса каркаса</span><b id="specMass">≈ 570 кг</b></div>
+      </div>
+      <div class="badge ok" id="loadBadge">
+        <svg class="ic-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+        <svg class="ic-warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17.5v.5"/></svg>
+        <span id="loadBadgeText">Норма снеговой нагрузки</span>
+      </div>
+    </section>
+
+    <div class="side-scroll">
+
+      <!-- 01 · Truss shape -->
+      <section class="sect reveal" style="--d:1">
+        <h3><em>01</em>Форма фермы</h3>
+        <div class="shape-grid" role="group" aria-label="Форма фермы">
+          <button class="shape-card active" data-shape="arched" aria-pressed="true">
+            <svg viewBox="0 0 120 60" fill="none">
+              <path d="M10 34 Q60 6 110 34" stroke-width="2.6"/><path d="M10 42 Q60 14 110 42" stroke-width="2.6"/>
+              <path class="web" d="M30 25v8M50 20.6v8M70 20.6v8M90 25v8M10 42 30 25 50 28.6 70 20.6 90 33 110 34"/>
+            </svg>
+            <b>Арочная</b><small>подъём 0.14·L</small>
+          </button>
+          <button class="shape-card" data-shape="semi-arched" aria-pressed="false">
+            <svg viewBox="0 0 120 60" fill="none">
+              <path d="M10 12 C45 12 80 30 110 38" stroke-width="2.6"/><path d="M10 20 C45 20 80 38 110 46" stroke-width="2.6"/>
+              <path class="web" d="M35 14.5v8M60 21v8M85 30v8M10 20 35 14.5M35 22.5 60 21M60 29 85 30M85 38 110 38"/>
+            </svg>
+            <b>Полуарочная</b><small>подъём 0.22·L</small>
+          </button>
+          <button class="shape-card" data-shape="single-slope" aria-pressed="false">
+            <svg viewBox="0 0 120 60" fill="none">
+              <path d="M10 16 110 36" stroke-width="2.6"/><path d="M10 24 110 44" stroke-width="2.6"/>
+              <path class="web" d="M10 24 35 21 60 34 85 31 110 44M10 16v8M110 36v8"/>
+            </svg>
+            <b>Односкатная</b><small>уклон 10° · параллельные пояса</small>
+          </button>
+          <button class="shape-card" data-shape="right-slope" aria-pressed="false">
+            <svg viewBox="0 0 120 60" fill="none">
+              <path d="M10 12 110 44" stroke-width="2.6"/><path d="M10 44h100" stroke-width="2.6"/><path d="M10 12v32" stroke-width="2.6"/>
+              <path class="web" d="M35 20v24M60 28v16M85 36v8M10 44 35 20 60 44 85 36 110 44"/>
+            </svg>
+            <b>Прямоуг. односкатная</b><small>прямой треугольник · уклон 10°</small>
+          </button>
+          <button class="shape-card" data-shape="gable" aria-pressed="false">
+            <svg viewBox="0 0 120 60" fill="none">
+              <path d="M10 40 60 12 110 40" stroke-width="2.6"/><path d="M10 40h100" stroke-width="2.6"/>
+              <path class="web" d="M60 40V12M35 40V26M85 40V26M60 40 35 26M60 40 85 26"/>
+            </svg>
+            <b>Двускатная</b><small>уклон 18°</small>
+          </button>
+        </div>
+        <p class="shape-info" id="shapeInfo">Подъём арки 0.14·L = 0.70 м · высота фермы 0.25 м</p>
+      </section>
+
+      <!-- 02 · Posts -->
+      <section class="sect reveal" style="--d:2">
+        <h3><em>02</em>Опорные столбы</h3>
+        <div class="ctl">
+          <div class="ctl-head">
+            <label for="postHeight">Длина опорного столба от пола</label>
+            <span class="num-wrap"><input class="num-val" type="number" id="postHeightNum" min="1.8" max="6" step="0.1" value="2.3" aria-label="Длина столба, м"><i>м</i></span>
+          </div>
+          <input type="range" id="postHeight" min="1.8" max="6" step="0.1" value="2.3">
+          <div class="ctl-scale"><span>1.8 м</span><span>6.0 м</span></div>
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label id="postsLbl">Количество опорных столбов на одну сторону</label></div>
+          <div class="stepper" role="group" aria-labelledby="postsLbl">
+            <button id="btnPostsMinus" aria-label="Уменьшить количество столбов">−</button>
+            <div class="stepper-val"><b id="postsPerSideVal">3</b><span>шт / сторону</span></div>
+            <button id="btnPostsPlus" aria-label="Увеличить количество столбов">+</button>
+          </div>
+          <p class="mini-note" id="postsTotal">Всего: 6 столбов</p>
+        </div>
+        <div class="ctl">
+          <div class="ctl-head">
+            <label for="postSpacing">Шаг между опорными столбами</label>
+            <span class="num-wrap"><input class="num-val" type="number" id="postSpacingNum" min="1.2" max="5" step="0.1" value="2.5" aria-label="Шаг столбов, м"><i>м</i></span>
+          </div>
+          <input type="range" id="postSpacing" min="1.2" max="5" step="0.1" value="2.5">
+          <div class="ctl-scale"><span>1.2 м</span><span>5.0 м</span></div>
+        </div>
+        <p class="mini-note">Сечение: труба 80×80 мм · опорная пластина 180×180×12 мм</p>
+      </section>
+
+      <!-- 03 · Girders & trusses -->
+      <section class="sect reveal" style="--d:3">
+        <h3><em>03</em>Ригели и фермы</h3>
+        <p class="lbl">Типовые габариты (Ш×Д)</p>
+        <div class="preset-row" role="group" aria-label="Типовые габариты">
+          <button class="preset" data-w="3" data-l="4">3×4 м</button>
+          <button class="preset" data-w="4" data-l="6">4×6 м</button>
+          <button class="preset" data-w="5" data-l="6">5×6 м</button>
+          <button class="preset" data-w="6" data-l="8">6×8 м</button>
+          <button class="preset" data-w="8" data-l="10">8×10 м</button>
+          <button class="preset" data-w="10" data-l="14">10×14 м</button>
+          <button class="preset" data-w="12" data-l="18">12×18 м</button>
+          <button class="preset" data-w="16" data-l="24">16×24 м</button>
+        </div>
+        <div class="metric">
+          <div class="metric-row"><span>Длина ригелей <i>(расчёт)</i></span><b id="girderLengthVal">5.40 м</b></div>
+          <small>(N−1) × шаг столбов + 0.4 м · свесы по 0.20 м</small>
+        </div>
+        <div class="ctl">
+          <div class="ctl-head">
+            <label for="trussSpan">Длина / пролёт фермы</label>
+            <span class="num-wrap"><input class="num-val" type="number" id="trussSpanNum" min="2" max="16" step="0.2" value="5" aria-label="Пролёт фермы, м"><i>м</i></span>
+          </div>
+          <input type="range" id="trussSpan" min="2" max="16" step="0.2" value="5">
+          <div class="ctl-scale"><span>2.0 м</span><span>16.0 м</span></div>
+        </div>
+        <div class="ctl">
+          <div class="ctl-head">
+            <label for="trussCount">Количество ферм</label>
+            <span class="num-wrap"><input class="num-val" type="number" id="trussCountNum" min="3" max="50" step="1" value="7" aria-label="Количество ферм, шт"><i>шт</i></span>
+          </div>
+          <input type="range" id="trussCount" min="3" max="50" step="1" value="7">
+          <div class="ctl-scale"><span>3 шт</span><span>50 шт</span></div>
+        </div>
+        <div class="metric ok" id="spacingMetric">
+          <div class="metric-row"><span>Шаг между фермами <i>(расчёт)</i></span><b id="trussSpacingVal">0.90 м</b></div>
+          <em id="trussSpacingNote">Норма снеговой нагрузки</em>
+          <small>L ригеля / (N ферм − 1) · норматив ≤ 1.15 м</small>
+        </div>
+        <p class="mini-note">Оси ригелей: X = ±(пролёт/2 − 0.15) м · обрешётка 40×20 мм, шаг ≈ 0.6 м</p>
+      </section>
+
+      <!-- 04 · Roof -->
+      <section class="sect reveal" style="--d:4">
+        <h3><em>04</em>Кровельное покрытие</h3>
+        <div class="mat-grid" role="group" aria-label="Материал кровли">
+          <button class="mat-card active" data-roofmat="polycarbonate" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 8h16M4 12h16M4 16h16" stroke-width="2" stroke-linecap="round"/><path d="M4 8h16" opacity=".45" stroke-width="4"/></svg>
+            <b>Сотовый поликарбонат</b><small>8 мм · светопрозрачный</small>
+          </button>
+          <button class="mat-card" data-roofmat="corrugated" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M3 14q2.25-5 4.5 0t4.5 0 4.5 0 4.5 0" stroke-width="2" stroke-linecap="round"/><path d="M3 18h18" opacity=".5" stroke-width="1.6"/></svg>
+            <b>Профнастил</b><small>С21 · оцинкованная сталь</small>
+          </button>
+        </div>
+        <p class="lbl">Цвет кровли · 12 оттенков</p>
+        <div class="sw-grid sw3" role="group" aria-label="Цвет кровли">
+          <button class="swatch active" data-roof="#78350F" data-name="Бронза" aria-pressed="true"><span class="dot" style="--c:#78350F"></span><span class="sw-name">Бронза</span></button>
+          <button class="swatch" data-roof="#374151" data-name="Графит" aria-pressed="false"><span class="dot" style="--c:#374151"></span><span class="sw-name">Графит</span></button>
+          <button class="swatch" data-roof="#4E342E" data-name="Шоколад" aria-pressed="false"><span class="dot" style="--c:#4E342E"></span><span class="sw-name">Шоколад</span></button>
+          <button class="swatch" data-roof="#CBD5E1" data-name="Прозрачный / Светлый" aria-pressed="false"><span class="dot" style="--c:#CBD5E1"></span><span class="sw-name">Прозрачный / Светлый</span></button>
+          <button class="swatch" data-roof="#14532D" data-name="Зеленый" aria-pressed="false"><span class="dot" style="--c:#14532D"></span><span class="sw-name">Зеленый</span></button>
+          <button class="swatch" data-roof="#7F1D1D" data-name="Вишневый" aria-pressed="false"><span class="dot" style="--c:#7F1D1D"></span><span class="sw-name">Вишневый</span></button>
+          <button class="swatch" data-roof="#1E40AF" data-name="Синий" aria-pressed="false"><span class="dot" style="--c:#1E40AF"></span><span class="sw-name">Синий</span></button>
+          <button class="swatch" data-roof="#9A3412" data-name="Терракотовый" aria-pressed="false"><span class="dot" style="--c:#9A3412"></span><span class="sw-name">Терракотовый</span></button>
+          <button class="swatch" data-roof="#CA8A04" data-name="Золотистый" aria-pressed="false"><span class="dot" style="--c:#CA8A04"></span><span class="sw-name">Золотистый</span></button>
+          <button class="swatch" data-roof="#F8FAFC" data-name="Белый" aria-pressed="false"><span class="dot" style="--c:#F8FAFC"></span><span class="sw-name">Белый</span></button>
+          <button class="swatch" data-roof="#9CA3AF" data-name="Серый" aria-pressed="false"><span class="dot" style="--c:#9CA3AF"></span><span class="sw-name">Серый</span></button>
+          <button class="swatch" data-roof="#D4C190" data-name="Бежевый" aria-pressed="false"><span class="dot" style="--c:#D4C190"></span><span class="sw-name">Бежевый</span></button>
+        </div>
+      </section>
+
+      <!-- 05 · Frame color -->
+      <section class="sect reveal" style="--d:5">
+        <h3><em>05</em>Металлокаркас</h3>
+        <p class="lbl">Цвет металлокаркаса</p>
+        <div class="sw-grid sw4" role="group" aria-label="Цвет металлокаркаса">
+          <button class="swatch active" data-frame="#374151" data-ral="RAL 7024" data-name="Графит" aria-pressed="true"><span class="dot" style="--c:#374151"></span><span class="sw-ral">RAL 7024</span><span class="sw-name">Графит</span></button>
+          <button class="swatch" data-frame="#3E2723" data-ral="RAL 8017" data-name="Шоколад" aria-pressed="false"><span class="dot" style="--c:#3E2723"></span><span class="sw-ral">RAL 8017</span><span class="sw-name">Шоколад</span></button>
+          <button class="swatch" data-frame="#111827" data-ral="RAL 9005" data-name="Черный" aria-pressed="false"><span class="dot" style="--c:#111827"></span><span class="sw-ral">RAL 9005</span><span class="sw-name">Черный</span></button>
+          <button class="swatch" data-frame="#1B4332" data-ral="RAL 6005" data-name="Зеленый" aria-pressed="false"><span class="dot" style="--c:#1B4332"></span><span class="sw-ral">RAL 6005</span><span class="sw-name">Зеленый</span></button>
+        </div>
+        <p class="mini-note">Порошковая окраска · грунт ГФ-021 · гарантия 10 лет</p>
+      </section>
+    </div>
+
+    <footer class="side-foot">
+      <button class="btn-primary" id="btnExport" title="Экспорт ТЗ в консоль / копировать параметры">
+        <svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h6"/></svg>
+        <span class="btn-col"><b>Экспорт ТЗ · Копировать</b><small>в консоль + буфер обмена</small></span>
+      </button>
+      <button class="btn-ghost" id="btnRandom">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.2" cy="8.2" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.8" cy="8.2" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8.2" cy="15.8" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.8" cy="15.8" r="1.4" fill="currentColor" stroke="none"/></svg>
+        Случайная конфигурация
+      </button>
+    </footer>
+  </aside>
+</div>
+
+<!-- ══════════ EXPORT MODAL ══════════ -->
+<div id="exportModal" hidden>
+  <div class="modal-backdrop" id="exportBackdrop"></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <header>
+      <div><b id="exportTitle">Техническое задание</b><code id="exportArticle"></code></div>
+      <button class="icon-btn" id="btnCloseExport" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </header>
+    <pre id="exportText"></pre>
+    <footer>
+      <button class="btn-primary sm" id="btnCopyExport">
+        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Копировать
+      </button>
+      <button class="btn-ghost sm" id="btnDownloadExport">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 21h16"/></svg>
+        Скачать .txt
+      </button>
+    </footer>
+  </div>
+</div>
+
+<script>
+  window.__CANOPY_READY__ = false;
+  setTimeout(function () {
+    if (!window.__CANOPY_READY__) {
+      var l = document.getElementById('loader');
+      if (l) l.classList.add('error');
+      var m = document.getElementById('loaderMsg');
+      if (m) m.innerHTML = 'Не удалось загрузить 3D-модули с CDN.<br>Проверьте соединение и повторите.';
+      var b = document.getElementById('loaderRetry');
+      if (b) b.hidden = false;
+    }
+  }, 12000);
+</script>
+<script src="./canopy-generator.js" defer></script>
+</body>
+</html>
